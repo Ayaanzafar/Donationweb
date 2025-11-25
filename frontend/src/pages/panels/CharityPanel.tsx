@@ -27,17 +27,33 @@ const CharityPanel = () => {
     event.preventDefault();
     setLoading(true);
     try {
-      await api.post('/donations', form);
+      await api.post('/donations', { 
+        ...form, 
+        expiresAt: new Date(Date.now() + 86400000).toISOString() // 24 hours from now
+      });
       setForm({ title: '', description: '', quantity: 0, unit: 'meals', location: '' });
       refreshListings();
+      alert('Redistribution listing created successfully!');
+    } catch (error: any) {
+      console.error('Error creating listing:', error);
+      alert('Failed to create listing: ' + (error.response?.data?.message || error.message));
     } finally {
       setLoading(false);
     }
   };
 
   const requestListing = async (id: string) => {
-    await api.post(`/donations/${id}/request`, { message: 'Request from charity' });
-    refreshRequests();
+    try {
+      await api.post('/requests', { 
+        listingId: id, 
+        message: 'Request from charity' 
+      });
+      refreshRequests();
+      alert('Request submitted successfully!');
+    } catch (error: any) {
+      console.error('Error requesting donation:', error);
+      alert('Failed to request donation: ' + (error.response?.data?.message || error.message));
+    }
   };
 
   const confirmReceipt = async (id: string) => {
@@ -119,6 +135,23 @@ const CharityPanel = () => {
             {loading ? 'Saving…' : 'Create listing'}
           </button>
         </form>
+      </section>
+
+      <section>
+        <h3>My redistribution listings</h3>
+        <div className="card-grid">
+          {(myListings || []).map((listing) => (
+            <div key={listing.id} className="card">
+              <h4>{listing.title}</h4>
+              <p>{listing.description}</p>
+              <p>
+                {listing.quantity} {listing.unit} · {listing.status}
+              </p>
+              <p className="text-small">📍 {listing.location}</p>
+            </div>
+          ))}
+          {(!myListings || myListings.length === 0) && <p>No redistribution listings yet.</p>}
+        </div>
       </section>
 
       <section>
